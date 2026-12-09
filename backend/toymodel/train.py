@@ -87,7 +87,7 @@ def train(cfg: TrainConfig, test_batch: SparseBatch | None = None,
     opt = torch.optim.AdamW([
         {"params": [W], "weight_decay": cfg.weight_decay},
         {"params": [b], "weight_decay": 0.0},  # no decay on the bias
-    ], lr=cfg.lr)
+    ], lr=cfg.lr, fused=True)
 
     g = torch.Generator().manual_seed(cfg.seed)
     frame_h_idx = torch.randperm(cfg.T, generator=g)[: cfg.frame_max_points].sort().values

@@ -21,21 +21,35 @@ def dimensionality(V: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
     return D.float()
 
 
-def _stats(V: torch.Tensor, prefix: str) -> dict:
+def norm_weighted_dimensionality(V: torch.Tensor) -> float:
+    """Q = sum_i D_i ||v_i||^2 / sum_i ||v_i||^2, in [0, 1].
+
+    The share of a set's squared norm held by vectors that own a direction of their own.
+    A regular k-gon gives 2/k; a cloud of many small vectors, or a few large bundles of
+    collinear vectors that share one direction, gives a value near 0.
+    """
     V = V.double()
     sq = (V * V).sum(dim=1)
-    D = dimensionality(V).double()
-    tot = sq.sum().clamp_min(1e-30)
-    return {
-        f"dim_{prefix}_sum": float(D.sum()),
-        f"dim_{prefix}_wmean": float((D * sq).sum() / tot),
-        f"dim_{prefix}_max": float(D.max()),
-        f"dim_{prefix}_pr": float(tot ** 2 / (sq * sq).sum().clamp_min(1e-30)),
-        f"dim_{prefix}_maxnorm": float(sq.max().sqrt()),
-    }
+    tot = float(sq.sum())
+    if tot <= 0:
+        return 0.0
+    return float((dimensionality(V).double() * sq).sum()) / tot
 
 
 def regime_metric(features: torch.Tensor, data: torch.Tensor) -> dict:
-    out = _stats(features, "f") | _stats(data, "d")
-    out["frac_features"] = out["dim_f_sum"] / max(1e-12, out["dim_f_sum"] + out["dim_d_sum"])
-    return out
+    """How much of the model's geometry lives in features versus in training data points.
+
+    features: (n, m) columns of W.  data: (T, m) hidden vectors h_i.
+    frac_features = Q_f / (Q_f + Q_d): near 0 when the training points form the shape
+    (memorization), near 1 when W's columns form it (generalization).
+
+    Note: the plain sums of D_i are not used because each one comes out near m in both
+    regimes, so their ratio says nothing.
+    """
+    qf = norm_weighted_dimensionality(features)
+    qd = norm_weighted_dimensionality(data)
+    return {
+        "frac_features": qf / (qf + qd) if qf + qd > 0 else 0.5,
+        "dim_features": qf,
+        "dim_data": qd,
+    }
