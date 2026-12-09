@@ -72,7 +72,11 @@ export default function App() {
         if (def) {
           setS(def.S);
           setM(def.m);
-          if (URL_STATE.T) setTIdx(nearestIndex(def.results.map((r) => r.T), URL_STATE.T));
+        }
+        if (URL_STATE.T) {
+          // Same T grid the slider will use (see Ts below).
+          const grid = (def ?? list.find((s) => s.results.length))?.results.map((r) => r.T);
+          setTIdx(nearestIndex(grid && grid.length ? grid : fallbackTs(), URL_STATE.T));
         }
       })
       .catch((e: Error) => setLoadError(e.message));
