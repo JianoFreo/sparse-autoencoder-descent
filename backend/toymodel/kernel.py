@@ -95,5 +95,6 @@ if AVAILABLE:
         return loss_parts.sum(), gW, gb, gh
 
     def decoder_pass(h, W, b, ptr, cols, vals, scale, need_grads=True):
-        nblocks = max(1, min(h.shape[0], numba.get_num_threads() * 4))
+        # One block per thread for large T; fewer for tiny T so we don't zero idle accumulators.
+        nblocks = max(1, min((h.shape[0] + 15) // 16, numba.get_num_threads()))
         return _decoder_pass(h, W, b, ptr, cols, vals, np.float32(scale), nblocks, need_grads)
