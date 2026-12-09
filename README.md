@@ -15,6 +15,26 @@ frontend/   React + TypeScript + Vite + Plotly + KaTeX app
 DEMO.md     3-minute demo script
 ```
 
+## Background
+
+### The setup
+
+Inputs $x \in \mathbb{R}^n$ with $n = 10{,}000$ features. Each feature is zero with probability $S$ and otherwise uniform on $[0, 1]$; then $\lVert x \rVert = 1$. The model squeezes $x$ through $m = 2$ dimensions and back, with a single shared matrix $W \in \mathbb{R}^{m \times n}$:
+
+$$
+h = Wx, \qquad x' = \operatorname{ReLU}\left(W^{\top} h + b\right)
+$$
+
+$$
+\mathcal{L} = \frac{1}{T} \sum_{i=1}^{T} \lVert x_i - x'_i \rVert^2
+$$
+
+AdamW, learning rate $10^{-3}$ with warmup and cosine decay, weight decay $10^{-2}$, 50,000 full-batch steps.
+
+### Superposition
+
+Column $W_j$ is the direction that feature $j$ is written to. With $m \ll n$ the columns cannot be orthogonal, but when inputs are sparse two features are rarely active together, so their interference is rarely paid for. The ReLU and a negative bias filter out small overlaps. A few features can then share the plane as the vertices of a regular polygon, which is the shape the columns of $W$ form at large $T$ (the feature plot in the app).
+
 ## The model
 
 | | |
