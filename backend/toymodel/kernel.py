@@ -56,6 +56,30 @@ if AVAILABLE:
                             s1 += g * W[1, j]
                     gh[i, 0] = s0
                     gh[i, 1] = s1
+                elif m == 3:
+                    # Same as m == 2, unrolled by hand: the generic loop below is ~5x slower.
+                    h0 = h[i, 0]
+                    h1 = h[i, 1]
+                    h2 = h[i, 2]
+                    s0 = np.float32(0.0)
+                    s1 = np.float32(0.0)
+                    s2 = np.float32(0.0)
+                    for j in range(n):
+                        z = b[j] + h0 * W[0, j] + h1 * W[1, j] + h2 * W[2, j]
+                        zp = z if z > 0 else np.float32(0.0)
+                        L += zp * zp
+                        if need_grads:
+                            g = scale * zp
+                            ab[j] += g
+                            aW[0, j] += h0 * g
+                            aW[1, j] += h1 * g
+                            aW[2, j] += h2 * g
+                            s0 += g * W[0, j]
+                            s1 += g * W[1, j]
+                            s2 += g * W[2, j]
+                    gh[i, 0] = s0
+                    gh[i, 1] = s1
+                    gh[i, 2] = s2
                 else:
                     for j in range(n):
                         z = b[j]
