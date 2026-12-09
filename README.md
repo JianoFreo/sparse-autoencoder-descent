@@ -18,7 +18,7 @@ DEMO.md     3-minute demo script
 ## Background
 
 ### The setup
-<img width="1200" height="582" alt="Animation" src="https://github.com/user-attachments/assets/1a6cd028-4e3d-4e91-ad03-caccda51bbcd" />
+<img width="100%" alt="Animation" src="https://github.com/user-attachments/assets/1a6cd028-4e3d-4e91-ad03-caccda51bbcd" />
 
 Inputs $x \in \mathbb{R}^n$ with $n = 10{,}000$ features. Each feature is zero with probability $S$ and otherwise uniform on $[0, 1]$; then $\lVert x \rVert = 1$. The model squeezes $x$ through $m = 2$ dimensions and back, with a single shared matrix $W \in \mathbb{R}^{m \times n}$:
 
@@ -35,8 +35,11 @@ AdamW, learning rate $10^{-3}$ with warmup and cosine decay, weight decay $10^{-
 ### Superposition
 
 Column $W_j$ is the direction that feature $j$ is written to. With $m \ll n$ the columns cannot be orthogonal, but when inputs are sparse two features are rarely active together, so their interference is rarely paid for. The ReLU and a negative bias filter out small overlaps. A few features can then share the plane as the vertices of a regular polygon, which is the shape the columns of $W$ form at large $T$ (the feature plot in the app).
-<img width="636" height="546" alt="feats" src="https://github.com/user-attachments/assets/49c66ee2-03cf-4a16-8622-b039182d0e13" />
-<img width="594" height="506" alt="datapoints" src="https://github.com/user-attachments/assets/3f424327-c094-42b1-8383-c48ad56e1ae6" />
+
+<p align="center">
+  <img width="49%" alt="feats" src="https://github.com/user-attachments/assets/49c66ee2-03cf-4a16-8622-b039182d0e13" />
+  <img width="49%" alt="datapoints" src="https://github.com/user-attachments/assets/3f424327-c094-42b1-8383-c48ad56e1ae6" />
+</p>
 
 ## The model
 
