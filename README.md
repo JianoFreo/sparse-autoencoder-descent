@@ -22,7 +22,7 @@ DEMO.md     3-minute demo script
 Inputs $x \in \mathbb{R}^n$ with $n = 10{,}000$ features. Each feature is zero with probability $S$ and otherwise uniform on $[0, 1]$; then $\lVert x \rVert = 1$. The model squeezes $x$ through $m = 2$ dimensions and back, with a single shared matrix $W \in \mathbb{R}^{m \times n}$:
 
 $$
-h = Wx, \qquad x' = \operatorname{ReLU}\left(W^{\top} h + b\right)
+h = Wx, \qquad x' = \mathrm{ReLU}\left(W^{\top} h + b\right)
 $$
 
 $$
