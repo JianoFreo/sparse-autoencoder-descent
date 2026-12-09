@@ -20,6 +20,7 @@ import math
 
 import torch
 
+from . import kernel
 from .data import SparseBatch
 
 
@@ -55,12 +56,36 @@ class ToyModel:
 
     @torch.no_grad()
     def loss_and_grads(self, batch: SparseBatch, need_grads: bool = True, chunk_rows: int = 256,
-                       ptr: torch.Tensor | None = None):
-        """Return (loss, gW, gb, h). Gradients are None when need_grads is False."""
-        T, n = batch.num, batch.n
-        W, b = self.W, self.b
+                       ptr: torch.Tensor | None = None, use_kernel: bool | None = None):
+        """Return (loss, gW, gb, h). Gradients are None when need_grads is False.
+
+        Uses the fused numba kernel when available (use_kernel=None), else blocked PyTorch.
+        """
         if ptr is None:
             ptr = batch.row_ptr()
+        if use_kernel is None:
+            use_kernel = kernel.AVAILABLE
+        if use_kernel:
+            return self._loss_and_grads_kernel(batch, need_grads, ptr)
+        return self._loss_and_grads_torch(batch, need_grads, chunk_rows, ptr)
+
+    def _loss_and_grads_kernel(self, batch: SparseBatch, need_grads: bool, ptr: torch.Tensor):
+        h = self.hidden(batch)
+        loss, gW_dec, gb, gh = kernel.decoder_pass(
+            h.numpy(), self.W.numpy(), self.b.numpy(), ptr.numpy(), batch.cols.numpy(),
+            batch.vals.numpy(), 2.0 / batch.num, need_grads)
+        loss = float(loss / batch.num)
+        if not need_grads:
+            return loss, None, None, h
+        gh = torch.from_numpy(gh)
+        gWT_enc = torch.zeros(batch.n, self.m)
+        gWT_enc.index_add_(0, batch.cols, batch.vals[:, None] * gh[batch.rows])
+        return loss, torch.from_numpy(gW_dec) + gWT_enc.T, torch.from_numpy(gb), h
+
+    def _loss_and_grads_torch(self, batch: SparseBatch, need_grads: bool, chunk_rows: int,
+                              ptr: torch.Tensor):
+        T, n = batch.num, batch.n
+        W, b = self.W, self.b
         h = self.hidden(batch)
         scale = 2.0 / T
         loss = torch.zeros((), dtype=torch.float64)
