@@ -10,6 +10,8 @@ interface Props {
   defaultSteps: number;
 }
 
+// 50,000 steps take about 6 minutes at T = 1,000, and the time grows in proportion to T.
+const FULL_RUN_MAX_T = 1_000;
 const STEP_OPTIONS = [
   { steps: 5_000, label: 'Quick, 5,000 steps' },
   { steps: 50_000, label: 'Full, 50,000 steps' },
@@ -21,12 +23,14 @@ function fmtSeconds(s: number): string {
   return `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 }
 
-/** Shown when the current (S, m, T) has no precomputed result: train it on the backend, live. */
+/** Shown when the current (S, m, T) has no precomputed result: train it in the browser, live. */
 export function LivePanel({ T, S, m, hasSweep, live, defaultSteps }: Props) {
-  const [steps, setSteps] = useState(Math.min(defaultSteps, 5_000));
+  const [wantedSteps, setSteps] = useState(Math.min(defaultSteps, 5_000));
+  const options = STEP_OPTIONS.filter((o) => o.steps <= 5_000 || T <= FULL_RUN_MAX_T);
+  const steps = options.some((o) => o.steps === wantedSteps) ? wantedSteps : options[0].steps;
   const run = live.run;
   const sameConfig = run && run.T === T && run.S === S && run.m === m;
-  const active = run && (run.status === 'connecting' || run.status === 'queued' || run.status === 'running');
+  const active = run?.status === 'running';
 
   const p = run?.progress;
   const frac = p ? p.step / p.total_steps : 0;
@@ -40,7 +44,7 @@ export function LivePanel({ T, S, m, hasSweep, live, defaultSteps }: Props) {
           {hasSweep
             ? `T = ${T.toLocaleString()} is not in the precomputed sweep for S = ${S}, m = ${m}.`
             : `There is no precomputed sweep for S = ${S}, m = ${m}.`}{' '}
-          The backend can train T = {T.toLocaleString()} now and stream its progress here.
+          Your browser can train T = {T.toLocaleString()} now and show its progress here.
         </p>
       </div>
 
@@ -51,7 +55,7 @@ export function LivePanel({ T, S, m, hasSweep, live, defaultSteps }: Props) {
             <div className="progress__fill" style={{ width: `${frac * 100}%` }} />
           </div>
           <p className="num live__stats">
-            {run.status === 'connecting' || run.status === 'queued' || !p
+            {!p
               ? 'Waiting for the trainer...'
               : `step ${p.step.toLocaleString()} / ${p.total_steps.toLocaleString()}   train ${p.train_loss.toFixed(3)}   test ${p.test_loss.toFixed(3)}   ${Math.round(p.frac_features * 100)}% in features   about ${fmtSeconds(eta)} left`}
           </p>
@@ -62,9 +66,9 @@ export function LivePanel({ T, S, m, hasSweep, live, defaultSteps }: Props) {
         <div className="live__start">
           <label className="control__label" htmlFor="live-steps">Length</label>
           <select id="live-steps" value={steps} onChange={(e) => setSteps(Number(e.target.value))}>
-            {STEP_OPTIONS.map((o) => <option key={o.steps} value={o.steps}>{o.label}</option>)}
+            {options.map((o) => <option key={o.steps} value={o.steps}>{o.label}</option>)}
           </select>
-          <button className="btn btn--primary" onClick={() => void live.start({ T, S, m, steps })}>
+          <button className="btn btn--primary" onClick={() => live.start({ T, S, m, steps })}>
             Train T = {T.toLocaleString()}
           </button>
           {run?.status === 'error' && <p className="notice notice--error" role="alert">Training failed: {run.error}</p>}

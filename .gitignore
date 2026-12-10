@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 backend/.venv/
-backend/data/custom/
+backend/data/
 *.tmp
 
 # Node
@@ -16,3 +16,6 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Rust
+trainer/target/

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import katex from 'katex';
+import 'katex/dist/katex.min.css';
 
 /** Renders a LaTeX string with KaTeX. Inline by default; pass block for display math. */
 export function Tex({ children, block = false }: { children: string; block?: boolean }) {

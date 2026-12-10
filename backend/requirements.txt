@@ -1,6 +1,4 @@
 torch>=2.2
 numpy>=1.26
 numba>=0.60      # optional but strongly recommended: ~8x faster training on CPU
-fastapi>=0.110
-uvicorn[standard]>=0.29
 pytest>=8.0

@@ -1,5 +1,5 @@
 // The single source of design tokens. main.tsx writes these to CSS custom properties,
-// and the Plotly charts read them from here, so the page and the charts always agree.
+// and the charts read them from here, so the page and the charts always agree.
 
 export const color = {
   paper: '#f6f4ef', // page background
@@ -33,17 +33,8 @@ export function applyThemeToCSS(root: HTMLElement = document.documentElement): v
   for (const [k, v] of Object.entries(radius)) root.style.setProperty(`--r-${k}`, v);
 }
 
-/** Hex color plus alpha, for per-point opacity in Plotly. */
+/** Hex color plus alpha, for per-point opacity in the charts. */
 export function alpha(hex: string, a: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
 }
-
-/** Shared Plotly layout defaults. */
-export const plotBase = {
-  paper_bgcolor: 'rgba(0,0,0,0)',
-  plot_bgcolor: 'rgba(0,0,0,0)',
-  font: { family: font.sans, color: color.muted, size: 12 },
-  hoverlabel: { font: { family: font.mono, size: 12 }, bgcolor: color.surface, bordercolor: color.rule },
-  showlegend: false,
-} as const;

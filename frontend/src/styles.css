@@ -75,12 +75,23 @@ body {
 .geometry--features .panel__foot strong { color: var(--c-feature); }
 .geometry--data .panel__foot strong { color: var(--c-data); }
 
-.plot { width: 100%; height: 420px; }
+.plot { position: relative; width: 100%; height: 420px; }
+.plot__layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plot--3d { cursor: grab; touch-action: none; }
+.plot--3d:active { cursor: grabbing; }
+.plot--click { cursor: pointer; }
 .plot--dd { height: 320px; }
 .plot--empty {
   display: grid; place-items: center; color: var(--c-faint); font-size: 14px;
   background: var(--c-paper); border-radius: var(--r-md);
 }
+
+.tooltip {
+  position: absolute; z-index: 1; transform: translate(12px, -50%); pointer-events: none; white-space: nowrap;
+  padding: var(--s-1) var(--s-2); border: 1px solid var(--c-rule); border-radius: var(--r-sm);
+  background: var(--c-surface); color: var(--c-ink); font: 12px/1.5 var(--f-mono);
+}
+.tooltip--left { transform: translate(calc(-100% - 12px), -50%); }
 
 /* ------------------------------------------------------------------ controls */
 

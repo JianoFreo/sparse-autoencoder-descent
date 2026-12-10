@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type FramesFile, type RunResult, type SummaryRow, type SweepIndex } from './api';
 import { GeometryPanel } from './components/GeometryPanel';
 import { DoubleDescentChart } from './components/DoubleDescentChart';
 import { RegimeMeter } from './components/RegimeMeter';
-import { Explainer } from './components/Explainer';
 import { LivePanel } from './components/LivePanel';
 import { useLiveTraining, type LiveRun } from './useLiveTraining';
+
+// KaTeX is large, so the explainer loads after the charts.
+const Explainer = lazy(() => import('./components/Explainer').then((m) => ({ default: m.Explainer })));
 
 const S_OPTIONS = [0.99, 0.999, 0.9999];
 const M_OPTIONS = [2, 3];
@@ -265,10 +267,7 @@ export default function App() {
     return (
       <div className="fatal">
         <h1>Memorize or Generalize?</h1>
-        <p>Could not reach the backend ({loadError}).</p>
-        <p>
-          Start it with <code>cd backend</code> then <code>uvicorn server:app --port 8000</code>, and reload this page.
-        </p>
+        <p>Could not load the results ({loadError}). Reload the page to try again.</p>
       </div>
     );
   }
@@ -400,7 +399,7 @@ export default function App() {
 
         {showExplainer && (
           <aside className="sidebar" id="explainer" aria-label="Explainer">
-            <Explainer />
+            <Suspense fallback={null}><Explainer /></Suspense>
           </aside>
         )}
       </div>

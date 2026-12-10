@@ -10,9 +10,10 @@ model memorizes. With many examples, the *columns of W* form the polygon: the mo
 features. In between, test loss spikes. That spike is the double descent.
 
 ```
-backend/    Python + PyTorch model, sweep precompute script, FastAPI server, unit tests
-frontend/   React + TypeScript + Vite + Plotly + KaTeX app
-DEMO.md     3-minute demo script
+backend/    Python + PyTorch model, sweep precompute script, unit tests
+frontend/   React + TypeScript + Vite + KaTeX app, and the precomputed results (public/data)
+trainer/    Rust port of the training loop, compiled to WebAssembly for live runs in the browser
+render.yaml deploy config
 ```
 
 ## Background
@@ -81,10 +82,13 @@ The exact `T` at which the test-loss peak falls depends on these choices and on 
 
 ## Setup
 
-Requirements: Python 3.10+ and Node 18+. A GPU is not needed. Training runs on the CPU with a fused
+The app is a static site: there is no server and no database. It needs Node 22.12+. Python 3.10+ is
+only needed to precompute sweeps, and Rust only to change the trainer.
+
+A GPU is not needed. Precomputing runs on the CPU with a fused
 [Numba](https://numba.pydata.org/) kernel, about 8 times faster than plain PyTorch for this model.
 
-### Backend
+### Python model
 
 ```bash
 cd backend
@@ -103,7 +107,8 @@ python precompute.py --grid                          # optional: S ∈ {0.99, 0.
 python precompute.py --steps 5000                    # quick, rougher version for testing
 ```
 
-Results go to `backend/data/sweeps/<key>/` as JSON. Each value of `T` has three files:
+Results go to `frontend/public/data/sweeps/<key>/` as JSON, and `frontend/public/data/sweeps.json` lists
+every sweep. Each value of `T` has three files:
 
 - one row in `index.json`
 - `T<T>.json` with the final `W` and all hidden vectors
@@ -123,21 +128,32 @@ Approximate times on a 12-thread laptop CPU, 50,000 steps:
 ### Run the app
 
 ```bash
-# terminal 1
-cd backend
-uvicorn server:app --port 8000
-
-# terminal 2
 cd frontend
 npm install
-npm run dev            # http://localhost:5173 (proxies /api to :8000)
+npm run dev            # http://localhost:5173
 ```
 
-For the demo you can serve everything from one port. Run `npm run build` in `frontend/`, then
-start only the backend and open http://localhost:8000.
+### Deploy on Render
+
+In Render choose **New > Blueprint** and select this repository. `render.yaml` sets up a static site
+that rebuilds on every push to the default branch.
+
+### Rebuild the trainer
+
+The compiled `frontend/src/trainer.wasm` is committed, so this is only needed after changing `trainer/`.
+
+```bash
+rustup target add wasm32-unknown-unknown      # once
+cd trainer
+cargo test --release                          # checks it against reference values from the Python model
+cargo build --release --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/trainer.wasm ../frontend/src/trainer.wasm
+```
+
+### Links
 
 You can link to a starting state with URL parameters, for example
-`http://localhost:8000/?T=1758&anim=1&explainer=0`. The parameters are `S`, `m`, `T`, `anim=1`
+`http://localhost:5173/?T=1758&anim=1&explainer=0`. The parameters are `S`, `m`, `T`, `anim=1`
 and `explainer=0`.
 
 ## Using the app
@@ -145,25 +161,15 @@ and `explainer=0`.
 - **T slider** (log-spaced): moves both geometry panels and the marker on the double-descent chart. The arrow keys step through T.
 - **Play T sweep** (or Space): runs T from small to large, so you can watch the shape move from data points to features.
 - **Animate training**: replays the training snapshots for the current T.
-- **Sparsity S / hidden size m**: choose a precomputed sweep. Options without one are grey; choosing one offers to **train live**. The backend trains that `(S, m, T)` and streams progress over Server-Sent Events. Finished runs are added to the chart and cached in `backend/data/custom/`.
-- **Feature panel**: the n columns of W, with point size proportional to norm and rays to the largest columns. **Data point panel**: the hidden vectors `hᵢ = W xᵢ` of the training set.
+- **Sparsity S / hidden size m**: choose a precomputed sweep. Options without one are grey; choosing one offers to **train live**. Your browser trains that `(S, m, T)` in a Web Worker. Finished runs are added to the chart and last until the page is reloaded. Their random numbers differ from PyTorch's, so they will not exactly match a Python run with the same seed.
+- **Feature panel**: the n columns of W, with point size proportional to norm and rays to the largest columns. With `m = 3`, drag to rotate. **Data point panel**: the hidden vectors `hᵢ = W xᵢ` of the training set.
 - **Double descent**: test loss (black), train loss (dotted) and feature share (blue, right axis) against T. The current T is circled and the peak is marked. Click a point to jump to that T.
 
-## API
-
-| Method | Path | |
-|---|---|---|
-| GET | `/api/sweeps` | precomputed sweeps with their summary rows |
-| GET | `/api/sweeps/{key}/T/{T}` | final geometry |
-| GET | `/api/sweeps/{key}/T/{T}/frames` | training snapshots |
-| POST | `/api/train` | `{T, S, m, n?, steps?, seed?}` → `{job_id, key, status}` |
-| GET | `/api/train/{job_id}/events` | SSE: `progress` events, then `done`, `error` or `cancelled` |
-| DELETE | `/api/train/{job_id}` | cancel |
-| GET | `/api/custom/{key}[/frames]` | result of a finished custom run |
-
-Jobs run one at a time, because a single run already uses every core.
-
 ## Implementation notes
+
+- **Live training runs in the browser.** [`trainer/`](trainer/src/lib.rs) is a single-threaded Rust port
+  of the training loop using WebAssembly SIMD. It walks over the features in small tiles so the inner
+  loop stays in L1 cache.
 
 - **The full-batch cost is dense.** `ReLU(Wᵀh + b)` can be positive where `x` is zero, so every
   step must evaluate all `T × n` outputs: 10⁸ at `T = n = 10,000`.

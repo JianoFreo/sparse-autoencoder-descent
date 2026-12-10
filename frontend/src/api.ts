@@ -1,4 +1,4 @@
-// Types and fetch helpers for the FastAPI backend.
+// Types, and fetch helpers for the precomputed results in public/data (written by backend/precompute.py).
 
 export interface SummaryRow {
   T: number;
@@ -53,14 +53,6 @@ export interface FramesFile {
   frames: Frame[];
 }
 
-export interface JobInfo {
-  job_id: string;
-  key: string;
-  status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
-  error: string | null;
-  result_url: string | null;
-}
-
 export interface ProgressEvent {
   step: number;
   total_steps: number;
@@ -89,21 +81,22 @@ function cached<T>(url: string): Promise<T> {
   return p;
 }
 
+/** Runs trained in this tab. They last until the page is reloaded. */
+const customRuns = new Map<string, { result: RunResult; frames: FramesFile }>();
+
+async function customRun(key: string) {
+  const run = customRuns.get(key);
+  if (!run) throw new Error(`No trained run ${key} in this tab`);
+  return run;
+}
+
+const sweepUrl = (key: string, file: string) => `/data/sweeps/${key}/${file}.json`;
+
 export const api = {
-  sweeps: () => getJSON<SweepIndex[]>('/api/sweeps'),
-  result: (key: string, T: number) => cached<RunResult>(`/api/sweeps/${key}/T/${T}`),
-  frames: (key: string, T: number) => cached<FramesFile>(`/api/sweeps/${key}/T/${T}/frames`),
-  customResult: (key: string) => cached<RunResult>(`/api/custom/${key}`),
-  customFrames: (key: string) => cached<FramesFile>(`/api/custom/${key}/frames`),
-  async startTraining(body: { T: number; S: number; m: number; n?: number; steps?: number }): Promise<JobInfo> {
-    const res = await fetch('/api/train', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error(`Training request failed: ${res.status} ${await res.text()}`);
-    return res.json();
-  },
-  cancel: (jobId: string) => fetch(`/api/train/${jobId}`, { method: 'DELETE' }),
-  events: (jobId: string) => new EventSource(`/api/train/${jobId}/events`),
+  sweeps: () => getJSON<SweepIndex[]>('/data/sweeps.json'),
+  result: (key: string, T: number) => cached<RunResult>(sweepUrl(key, `T${T}`)),
+  frames: (key: string, T: number) => cached<FramesFile>(sweepUrl(key, `T${T}_frames`)),
+  saveCustom: (key: string, result: RunResult, frames: FramesFile) => void customRuns.set(key, { result, frames }),
+  customResult: async (key: string) => (await customRun(key)).result,
+  customFrames: async (key: string) => (await customRun(key)).frames,
 };

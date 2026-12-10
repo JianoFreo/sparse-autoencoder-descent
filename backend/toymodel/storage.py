@@ -1,5 +1,6 @@
-"""Cache layout for precomputed sweeps.
+"""Cache layout for precomputed sweeps. The web app fetches these files directly.
 
+    data/sweeps.json                      every sweep's index.json, in one list
     data/sweeps/<key>/index.json          sweep config + one summary row per T
     data/sweeps/<key>/T<T>.json           final geometry for one T (W columns, hidden vectors)
     data/sweeps/<key>/T<T>_frames.json    training snapshots for the "Animate training" view
@@ -13,9 +14,9 @@ import json
 import os
 from pathlib import Path
 
-DATA_DIR = Path(os.environ.get("TOYMODEL_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+REPO_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = Path(os.environ.get("TOYMODEL_DATA_DIR", REPO_DIR / "frontend" / "public" / "data"))
 SWEEPS_DIR = DATA_DIR / "sweeps"
-CUSTOM_DIR = DATA_DIR / "custom"
 
 SUMMARY_KEYS = ("T", "train_loss", "test_loss", "frac_features", "dim_features", "dim_data", "seconds")
 
@@ -24,7 +25,7 @@ def _write_json(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(path)  # atomic, so the server never reads a half-written file
+    tmp.replace(path)  # atomic, so an interrupted run never leaves a half-written file
 
 
 def split_result(result: dict) -> tuple[dict, dict]:
@@ -44,6 +45,7 @@ def save_sweep_result(sweep_dir: Path, sweep_meta: dict, result: dict) -> None:
     rows.append({k: result[k] for k in SUMMARY_KEYS})
     index["results"] = sorted(rows, key=lambda r: r["T"])
     _write_json(sweep_dir / "index.json", index)
+    write_sweep_list()
 
 
 def load_index(sweep_dir: Path) -> dict | None:
@@ -51,7 +53,7 @@ def load_index(sweep_dir: Path) -> dict | None:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def save_custom_result(key: str, result: dict) -> None:
-    final, frames = split_result(result)
-    _write_json(CUSTOM_DIR / f"{key}.json", final)
-    _write_json(CUSTOM_DIR / f"{key}_frames.json", frames)
+def write_sweep_list() -> None:
+    """Collect every sweep index into sweeps.json, which the web app loads first."""
+    indexes = [load_index(d) for d in sorted(SWEEPS_DIR.iterdir())]
+    _write_json(DATA_DIR / "sweeps.json", [i for i in indexes if i and i.get("results")])
