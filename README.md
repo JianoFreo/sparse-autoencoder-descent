@@ -1,5 +1,7 @@
 # Memorize or Generalize?
 
+**[Try it live](https://memorize-or-generalize.onrender.com/)**
+
 An interactive replication of the toy model from Anthropic's
 [*Superposition, Memorization, and Double Descent*](https://transformer-circuits.pub/2023/toy-double-descent/index.html)
 (Henighan et al., 2023).
