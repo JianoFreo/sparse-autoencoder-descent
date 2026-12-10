@@ -162,7 +162,7 @@ and `explainer=0`.
 - **Play T sweep** (or Space): runs T from small to large, so you can watch the shape move from data points to features.
 - **Animate training**: replays the training snapshots for the current T.
 - **Sparsity S / hidden size m**: choose a precomputed sweep. Options without one are grey; choosing one offers to **train live**. Your browser trains that `(S, m, T)` in a Web Worker. Finished runs are added to the chart and last until the page is reloaded. Their random numbers differ from PyTorch's, so they will not exactly match a Python run with the same seed.
-- **Feature panel**: the n columns of W, with point size proportional to norm and rays to the largest columns. With `m = 3`, drag to rotate. **Data point panel**: the hidden vectors `hᵢ = W xᵢ` of the training set.
+- **Feature panel**: the n columns of W, with point size proportional to norm and rays to the largest columns. Scroll, pinch or use the buttons to zoom, drag to pan (with `m = 3`, to rotate), and double-click to reset. **Data point panel**: the hidden vectors `hᵢ = W xᵢ` of the training set.
 - **Double descent**: test loss (black), train loss (dotted) and feature share (blue, right axis) against T. The current T is circled and the peak is marked. Click a point to jump to that T.
 
 ## Implementation notes

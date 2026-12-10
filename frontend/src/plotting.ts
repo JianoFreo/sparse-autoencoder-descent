@@ -12,7 +12,7 @@ export function niceTicks(min: number, max: number, count: number): number[] {
 }
 
 /** Short tick label without floating-point noise. */
-export const tickLabel = (v: number) => Number(v.toPrecision(6)).toLocaleString();
+export const tickLabel = (v: number) => Number(v.toPrecision(6)).toLocaleString(undefined, { maximumFractionDigits: 6 });
 
 /** Tracks an element's size in CSS pixels. */
 export function useSize<E extends HTMLElement>() {
