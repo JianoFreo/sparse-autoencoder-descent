@@ -15,7 +15,6 @@ features. In between, test loss spikes. That spike is the double descent.
 backend/    Python + PyTorch model, sweep precompute script, unit tests
 frontend/   React + TypeScript + Vite + KaTeX app, and the precomputed results (public/data)
 trainer/    Rust port of the training loop, compiled to WebAssembly for live runs in the browser
-render.yaml deploy config
 ```
 
 ## Background
@@ -134,11 +133,6 @@ cd frontend
 npm install
 npm run dev            # http://localhost:5173
 ```
-
-### Deploy on Render
-
-In Render choose **New > Blueprint** and select this repository. `render.yaml` sets up a static site
-that rebuilds on every push to the default branch.
 
 ### Rebuild the trainer
 
