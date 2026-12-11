@@ -18,4 +18,5 @@ Thumbs.db
 .idea/
 
 # Rust
-trainer/target/
+target/
+*.json.gz

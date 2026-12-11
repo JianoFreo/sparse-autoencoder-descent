@@ -13,7 +13,8 @@ features. In between, test loss spikes. That spike is the double descent.
 
 ```
 backend/    Python + PyTorch model, sweep precompute script, unit tests
-frontend/   React + TypeScript + Vite + KaTeX app, and the precomputed results (public/data)
+server/     Rust web service that serves the precomputed results (server/data)
+frontend/   React + TypeScript + Vite + KaTeX app
 trainer/    Rust port of the training loop, compiled to WebAssembly for live runs in the browser
 ```
 
@@ -83,8 +84,8 @@ The exact `T` at which the test-loss peak falls depends on these choices and on 
 
 ## Setup
 
-The app is a static site: there is no server and no database. It needs Node 22.12+. Python 3.10+ is
-only needed to precompute sweeps, and Rust only to change the trainer.
+The app is a static site plus a small Rust web service that serves the precomputed results. There is
+no database. It needs Node 22.12+ and Rust. Python 3.10+ is only needed to precompute sweeps.
 
 A GPU is not needed. Precomputing runs on the CPU with a fused
 [Numba](https://numba.pydata.org/) kernel, about 8 times faster than plain PyTorch for this model.
@@ -108,7 +109,7 @@ python precompute.py --grid                          # optional: S ∈ {0.99, 0.
 python precompute.py --steps 5000                    # quick, rougher version for testing
 ```
 
-Results go to `frontend/public/data/sweeps/<key>/` as JSON, and `frontend/public/data/sweeps.json` lists
+Results go to `server/data/sweeps/<key>/` as JSON, and `server/data/sweeps.json` lists
 every sweep. Each value of `T` has three files:
 
 - one row in `index.json`
@@ -129,6 +130,11 @@ Approximate times on a 12-thread laptop CPU, 50,000 steps:
 ### Run the app
 
 ```bash
+# terminal 1
+cd server
+cargo run              # http://localhost:8000
+
+# terminal 2
 cd frontend
 npm install
 npm run dev            # http://localhost:5173

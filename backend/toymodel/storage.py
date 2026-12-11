@@ -1,4 +1,4 @@
-"""Cache layout for precomputed sweeps. The web app fetches these files directly.
+"""Cache layout for precomputed sweeps. The web service in server/ serves these files.
 
     data/sweeps.json                      every sweep's index.json, in one list
     data/sweeps/<key>/index.json          sweep config + one summary row per T
@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[2]
-DATA_DIR = Path(os.environ.get("TOYMODEL_DATA_DIR", REPO_DIR / "frontend" / "public" / "data"))
+DATA_DIR = Path(os.environ.get("TOYMODEL_DATA_DIR", REPO_DIR / "server" / "data"))
 SWEEPS_DIR = DATA_DIR / "sweeps"
 
 SUMMARY_KEYS = ("T", "train_loss", "test_loss", "frac_features", "dim_features", "dim_data", "seconds")
