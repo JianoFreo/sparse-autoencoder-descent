@@ -2,8 +2,8 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-backend/.venv/
-backend/data/
+training/.venv/
+training/data/
 *.tmp
 
 # Node

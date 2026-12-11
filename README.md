@@ -12,7 +12,7 @@ model memorizes. With many examples, the *columns of W* form the polygon: the mo
 features. In between, test loss spikes. That spike is the double descent.
 
 ```
-backend/    Python + PyTorch model, sweep precompute script, unit tests
+training/   Python + PyTorch model, sweep precompute script, unit tests
 server/     Rust web service that serves the precomputed results (server/data)
 frontend/   React + TypeScript + Vite + KaTeX app
 trainer/    Rust port of the training loop, compiled to WebAssembly for live runs in the browser
@@ -93,7 +93,7 @@ A GPU is not needed. Precomputing runs on the CPU with a fused
 ### Python model
 
 ```bash
-cd backend
+cd training
 python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -175,9 +175,9 @@ and `explainer=0`.
 
 - **The full-batch cost is dense.** `ReLU(Wᵀh + b)` can be positive where `x` is zero, so every
   step must evaluate all `T × n` outputs: 10⁸ at `T = n = 10,000`.
-  [`toymodel/kernel.py`](backend/toymodel/kernel.py) computes the loss and every gradient in one
+  [`toymodel/kernel.py`](training/toymodel/kernel.py) computes the loss and every gradient in one
   fused pass, without storing that matrix. The data stays sparse: about 10 nonzeros per example.
-- **There is a pure-PyTorch fallback.** [`model.py`](backend/toymodel/model.py) contains a blocked
+- **There is a pure-PyTorch fallback.** [`model.py`](training/toymodel/model.py) contains a blocked
   PyTorch path, used when Numba is not installed, and a plain dense reference. The tests check that
   all three agree with autograd.
 - **OpenMP error on Windows.** Some Windows Python installs abort with `OMP: Error #15` when torch
