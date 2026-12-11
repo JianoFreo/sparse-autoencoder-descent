@@ -1,5 +1,15 @@
-# Render Blueprint: a static site, so there is no server to run.
+# Render Blueprint: the backend as a web service and the frontend as a static site.
 services:
+  # Serves the precomputed results. If its address is not the one in frontend/.env.production, change it there.
+  - type: web
+    runtime: rust
+    name: memorize-or-generalize-api
+    plan: free
+    rootDir: server
+    buildCommand: cargo build --release --locked && find data -name '*.json' -exec gzip -9kf {} +
+    startCommand: ./target/release/server
+    healthCheckPath: /api/health
+
   - type: web
     runtime: static
     name: memorize-or-generalize

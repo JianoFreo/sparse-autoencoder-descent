@@ -1,6 +1,6 @@
 //! The toy ReLU autoencoder and its full-batch AdamW training, for the browser.
 //!
-//! This is a port of backend/toymodel. The functions compute the same thing as the Python code
+//! This is a port of training/toymodel. The functions compute the same thing as the Python code
 //! (tests/parity.rs checks that), but the random numbers differ from PyTorch's.
 
 mod simd;
@@ -246,7 +246,7 @@ impl AdamW {
 
 // ---------------------------------------------------------------- geometry metric
 
-/// Q = sum_i D_i |v_i|^2 / sum_i |v_i|^2, see backend/toymodel/metrics.py.
+/// Q = sum_i D_i |v_i|^2 / sum_i |v_i|^2, see training/toymodel/metrics.py.
 pub fn norm_weighted_dim<const M: usize>(vecs: impl Iterator<Item = [f32; M]> + Clone) -> f64 {
     let vecs = vecs.map(|v| v.map(|x| x as f64));
     let mut gram = [[0.0f64; M]; M];

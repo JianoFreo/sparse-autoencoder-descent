@@ -1,13 +1,13 @@
 """Writes fixture_m2.txt and fixture_m3.txt: reference values from the Python model for parity.rs.
 
-    backend/.venv/Scripts/python trainer/tests/make_fixture.py
+    training/.venv/Scripts/python trainer/tests/make_fixture.py
 """
 
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "backend"))
+sys.path.insert(0, str(HERE.parents[1] / "training"))
 
 import toymodel  # noqa: E402, F401
 import torch  # noqa: E402

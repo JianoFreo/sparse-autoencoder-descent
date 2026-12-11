@@ -14,6 +14,7 @@ const M_OPTIONS = [2, 3];
 const DEFAULT_S = 0.999;
 const PLAY_MS = 1300;
 const FRAME_MS = 140;
+const SLOW_LOAD_MS = 2500;
 
 const comboKey = (S: number, m: number) => `${S}|${m}`;
 
@@ -50,6 +51,7 @@ type Source = { kind: 'sweep'; key: string; T: number } | { kind: 'custom'; key:
 export default function App() {
   const [sweeps, setSweeps] = useState<SweepIndex[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [S, setS] = useState(URL_STATE.S ?? DEFAULT_S);
   const [m, setM] = useState(URL_STATE.m ?? 2);
   const [tIdx, setTIdx] = useState(0);
@@ -64,6 +66,13 @@ export default function App() {
   const [custom, setCustom] = useState<Record<string, Record<number, string>>>({});
   const [customRows, setCustomRows] = useState<Record<string, SummaryRow[]>>({});
   const [showExplainer, setShowExplainer] = useState(URL_STATE.explainer);
+
+  // A sleeping backend can take about a minute to answer, so explain a long wait.
+  useEffect(() => {
+    if (sweeps) return;
+    const id = window.setTimeout(() => setSlowLoad(true), SLOW_LOAD_MS);
+    return () => window.clearTimeout(id);
+  }, [sweeps]);
 
   useEffect(() => {
     api.sweeps()
@@ -377,7 +386,10 @@ export default function App() {
             </section>
           )}
 
-          {!source && (
+          {!sweeps && slowLoad && (
+            <p className="notice" role="status">Waking up the server. This can take about a minute.</p>
+          )}
+          {sweeps && !source && (
             <LivePanel T={T} S={S} m={m} hasSweep={!!sweep} live={live} defaultSteps={steps} />
           )}
           {resultError && <p className="notice notice--error" role="alert">{resultError}</p>}

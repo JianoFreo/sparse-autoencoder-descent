@@ -12,8 +12,9 @@ model memorizes. With many examples, the *columns of W* form the polygon: the mo
 features. In between, test loss spikes. That spike is the double descent.
 
 ```
-backend/    Python + PyTorch model, sweep precompute script, unit tests
-frontend/   React + TypeScript + Vite + KaTeX app, and the precomputed results (public/data)
+training/   Python + PyTorch model, sweep precompute script, unit tests
+server/     Rust web service that serves the precomputed results (server/data)
+frontend/   React + TypeScript + Vite + KaTeX app
 trainer/    Rust port of the training loop, compiled to WebAssembly for live runs in the browser
 ```
 
@@ -83,8 +84,8 @@ The exact `T` at which the test-loss peak falls depends on these choices and on 
 
 ## Setup
 
-The app is a static site: there is no server and no database. It needs Node 22.12+. Python 3.10+ is
-only needed to precompute sweeps, and Rust only to change the trainer.
+The app is a static site plus a small Rust web service that serves the precomputed results. There is
+no database. It needs Node 22.12+ and Rust. Python 3.10+ is only needed to precompute sweeps.
 
 A GPU is not needed. Precomputing runs on the CPU with a fused
 [Numba](https://numba.pydata.org/) kernel, about 8 times faster than plain PyTorch for this model.
@@ -92,7 +93,7 @@ A GPU is not needed. Precomputing runs on the CPU with a fused
 ### Python model
 
 ```bash
-cd backend
+cd training
 python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -108,7 +109,7 @@ python precompute.py --grid                          # optional: S ∈ {0.99, 0.
 python precompute.py --steps 5000                    # quick, rougher version for testing
 ```
 
-Results go to `frontend/public/data/sweeps/<key>/` as JSON, and `frontend/public/data/sweeps.json` lists
+Results go to `server/data/sweeps/<key>/` as JSON, and `server/data/sweeps.json` lists
 every sweep. Each value of `T` has three files:
 
 - one row in `index.json`
@@ -129,6 +130,11 @@ Approximate times on a 12-thread laptop CPU, 50,000 steps:
 ### Run the app
 
 ```bash
+# terminal 1
+cd server
+cargo run              # http://localhost:8000
+
+# terminal 2
 cd frontend
 npm install
 npm run dev            # http://localhost:5173
@@ -169,9 +175,9 @@ and `explainer=0`.
 
 - **The full-batch cost is dense.** `ReLU(Wᵀh + b)` can be positive where `x` is zero, so every
   step must evaluate all `T × n` outputs: 10⁸ at `T = n = 10,000`.
-  [`toymodel/kernel.py`](backend/toymodel/kernel.py) computes the loss and every gradient in one
+  [`toymodel/kernel.py`](training/toymodel/kernel.py) computes the loss and every gradient in one
   fused pass, without storing that matrix. The data stays sparse: about 10 nonzeros per example.
-- **There is a pure-PyTorch fallback.** [`model.py`](backend/toymodel/model.py) contains a blocked
+- **There is a pure-PyTorch fallback.** [`model.py`](training/toymodel/model.py) contains a blocked
   PyTorch path, used when Numba is not installed, and a plain dense reference. The tests check that
   all three agree with autograd.
 - **OpenMP error on Windows.** Some Windows Python installs abort with `OMP: Error #15` when torch

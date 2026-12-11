@@ -1,4 +1,4 @@
-// Types, and fetch helpers for the precomputed results in public/data (written by backend/precompute.py).
+// Types, and fetch helpers for the precomputed results, served by the backend in server/.
 
 export interface SummaryRow {
   T: number;
@@ -90,10 +90,13 @@ async function customRun(key: string) {
   return run;
 }
 
-const sweepUrl = (key: string, file: string) => `/data/sweeps/${key}/${file}.json`;
+/** Empty in dev, where Vite proxies /api to the local backend. */
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+const sweepUrl = (key: string, file: string) => `${API_URL}/api/sweeps/${key}/${file}.json`;
 
 export const api = {
-  sweeps: () => getJSON<SweepIndex[]>('/data/sweeps.json'),
+  sweeps: () => getJSON<SweepIndex[]>(`${API_URL}/api/sweeps.json`),
   result: (key: string, T: number) => cached<RunResult>(sweepUrl(key, `T${T}`)),
   frames: (key: string, T: number) => cached<FramesFile>(sweepUrl(key, `T${T}_frames`)),
   saveCustom: (key: string, result: RunResult, frames: FramesFile) => void customRuns.set(key, { result, frames }),
